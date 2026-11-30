@@ -8,7 +8,7 @@ xcrun clang -arch arm64 -ffile-prefix-map="$PWD"=. -O2 -Wall -Wextra -isysroot "
 xcrun clang -arch arm64 -ffile-prefix-map="$PWD"=. -O2 -Wall -Wextra -isysroot "$SDK" -mmacosx-version-min=14.0 -c Sources/Hardware/CLPC.c -o build/CLPC.o
 SWIFT_FLAGS=()
 if [[ "${UI_REVIEW:-0}" == "1" ]]; then SWIFT_FLAGS+=(-DUI_REVIEW); fi
-xcrun swiftc "${SWIFT_FLAGS[@]}" -O -file-prefix-map "$PWD=." -swift-version 5 -sdk "$SDK" -target arm64-apple-macosx14.0 -module-cache-path build/module-cache -import-objc-header Sources/Hardware/Hardware.h Sources/MyStat/*.swift build/Hardware.o build/CLPC.o -F "$SPARKLE_DIR" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks -framework AppKit -framework SwiftUI -framework IOKit -framework ServiceManagement -o build/MyStat.app/Contents/MacOS/MyStat.next
+xcrun swiftc "${SWIFT_FLAGS[@]}" -O -file-prefix-map "$PWD=." -swift-version 5 -sdk "$SDK" -target arm64-apple-macosx14.0 -module-cache-path build/module-cache -import-objc-header Sources/Hardware/Hardware.h Sources/MyStat/*.swift build/Hardware.o build/CLPC.o -F "$SPARKLE_DIR" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks -framework AppKit -framework SwiftUI -framework IOKit -framework ServiceManagement -lncurses -o build/MyStat.app/Contents/MacOS/MyStat.next
 mv -f build/MyStat.app/Contents/MacOS/MyStat.next build/MyStat.app/Contents/MacOS/MyStat
 cp LICENSE THIRD_PARTY_NOTICES.md build/MyStat.app/Contents/Resources/
 mkdir -p build/MyStat.app/Contents/Frameworks

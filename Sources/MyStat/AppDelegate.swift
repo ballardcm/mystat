@@ -55,6 +55,11 @@ final class Monitor: ObservableObject {
         append(m.cpu, to: &cpuHistory); append(m.memory.pressurePercent, to: &memoryHistory); append(m.gpu, to: &gpuHistory)
         onUpdate?()
     }
+    func snapshot() -> Snapshot {
+        Snapshot(metrics: metrics, cpuHistory: cpuHistory, memoryHistory: memoryHistory, gpuHistory: gpuHistory,
+                 interval: interval, paused: paused, chip: hardware.chip,
+                 coreDescription: hardware.coreDescription, gpuCores: hardware.gpuCores)
+    }
 }
 
 @MainActor
@@ -79,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var localEvents: Any?
     private var globalEvents: Any?
     private var resumeAfterSleep = false
+    private var snapshotServer: SnapshotServer?
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Reopening a bundle should reveal the existing instance, not add another meter.
         let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "io.github.ballardcm.MyStat")
@@ -100,6 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.dismiss = { [weak self] in self?.closePanel() }
         monitor.onUpdate = { [weak self] in self?.updateMenuBar() }
         monitor.start(); updateMenuBar()
+        startSnapshotServer()
         updates.dismissDashboard = { [weak self] in self?.closePanel() }
         updates.start()
         observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: NSApp, queue: .main) { [weak self] _ in
@@ -129,6 +136,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let path = CommandLine.arguments[index + 1]
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self.saveSnapshot(path) }
         }
+    }
+    func applicationWillTerminate(_ notification: Notification) { snapshotServer?.stop() }
+    // Serves `MyStat --tui` in a terminal. It is started after the
+    // single-instance check above, so a duplicate launch cannot take over the
+    // socket of the copy that keeps running.
+    private func startSnapshotServer() {
+        guard let path = snapshotSocketPath() else { return }
+        let server = SnapshotServer(path: path) { [weak self] in
+            MainActor.assumeIsolated { self.flatMap { try? JSONEncoder().encode($0.monitor.snapshot()) } }
+        }
+        if server.start() { snapshotServer = server }
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { showPanel(); return true }
     @objc private func togglePanel() {
