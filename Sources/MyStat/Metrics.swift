@@ -119,6 +119,18 @@ func batterySymbol(percent: Double, charging: Bool) -> String {
     let step = Int((min(max(percent, 0), 100) / 25).rounded()) * 25
     return "battery.\(step)percent"
 }
+// Tp and Te are the CPU die sensors on every Apple silicon generation mapped so far.
+// Tf is mostly GPU fabric, and its Tf?5/Tf?6 keys hold fixed limits near 86 °C that
+// would win the hottest-sensor contest at idle, so they are never a CPU reading.
+// Tf and Ts are kept only as a fallback for a Mac that exposes no Tp or Te keys.
+func cpuTemperatureKeys(_ names: [String]) -> [String] {
+    let die = names.filter { $0.hasPrefix("Tp") || $0.hasPrefix("Te") }
+    if !die.isEmpty { return die }
+    return names.filter { name in
+        let isStaticLimit = name.hasPrefix("Tf") && (name.hasSuffix("5") || name.hasSuffix("6"))
+        return (name.hasPrefix("Tf") || name.hasPrefix("Ts")) && !isStaticLimit
+    }
+}
 func finite(_ value: Double, in range: ClosedRange<Double> = 0...1000) -> Double? {
     value.isFinite && range.contains(value) ? value : nil
 }
@@ -142,10 +154,10 @@ final class MetricsReader {
                 let name = String(cString: key)
                 guard name.hasPrefix("T"), let value = smcValue(name), (5...125).contains(value) else { continue }
                 discoveredSensors.append(name)
-                if ["Tp", "Te", "Tf", "Ts"].contains(where: name.hasPrefix) { cpuKeys.append(name) }
                 if name.hasPrefix("Tg") { gpuKeys.append(name) }
             }
         }
+        cpuKeys = cpuTemperatureKeys(discoveredSensors)
     }
     deinit {
         msc_close(smc); msp_close(power)
