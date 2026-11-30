@@ -145,11 +145,12 @@ struct Dashboard: View {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(watts(m.systemPower)).font(.system(size: 27, weight: .light, design: .rounded)).monospacedDigit()
+                        Text(watts(m.systemPower ?? m.chipPower)).font(.system(size: 27, weight: .light, design: .rounded)).monospacedDigit()
                         Text("W").font(.system(size: 12)).foregroundStyle(.secondary)
                     }
-                    Text("Entire Mac").font(.system(size: 10)).foregroundStyle(.secondary)
+                    Text(m.systemPower == nil && m.chipPower != nil ? "Chip total" : "Entire Mac").font(.system(size: 10)).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading)
+                .help(m.systemPower == nil && m.chipPower != nil ? "CPU, GPU and Neural Engine estimates added together. This Mac reports no whole-Mac power, so DRAM and other components are not included." : "Whole-Mac power draw")
                 powerItem("CPU", m.cpuPower)
                 powerItem("GPU", m.gpuPower)
                 powerItem("Neural", m.anePower)

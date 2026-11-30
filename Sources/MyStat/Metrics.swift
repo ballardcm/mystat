@@ -25,6 +25,14 @@ struct Metrics: Codable {
     var fans: [Double] = []
     var thermalState = "Nominal"
     var powerSource = "Waiting for counters"
+    // A Mac with neither a battery nor the SMC system sensor, such as a Mac
+    // Studio, has no whole-Mac reading. The chip's own estimates still add up
+    // to a useful total, though it leaves out DRAM, storage, fans and the rest
+    // of the Mac, so it is labelled as the chip's and never as the Mac's.
+    var chipPower: Double? {
+        guard let cpuPower, let gpuPower, let anePower else { return nil }
+        return cpuPower + gpuPower + anePower
+    }
 }
 // Keep only the readings used by the app, not the battery registry's object graph.
 struct BatteryReadings {
