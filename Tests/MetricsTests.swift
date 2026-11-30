@@ -16,6 +16,19 @@ struct MetricsTests {
         precondition(power.chipPower == 7, "Chip total is CPU + GPU + Neural Engine, without DRAM")
         power.anePower = nil
         precondition(power.chipPower == nil, "A partial sum would understate the chip")
+        // Issue 40: a Mac17,15 showed 86 °C at idle because static Tf16 beat the live Tp cores.
+        let studio: [String: Double] = [
+            "Tp00": 27.1, "Tp04": 28.6, "Tp0C": 26.4, "Ts00": 28.9, "Ts0P": 26.2,
+            "Tf06": 82.82812, "Tf16": 85.96875, "Tf56": 80.84375, "Tf66": 85.10938, "Tg0X": 28.6
+        ]
+        let studioKeys = cpuTemperatureKeys(studio.keys.sorted())
+        precondition(studioKeys == ["Tp00", "Tp04", "Tp0C"], "Only Tp/Te die sensors count when present")
+        precondition(studioKeys.compactMap { studio[$0] }.max() == 28.6, "A static Tf limit became the CPU temperature")
+        precondition(cpuTemperatureKeys(["Te05", "Tp01", "Tf04", "Ts0P"]) == ["Te05", "Tp01"],
+                     "Efficiency-core Te sensors stay in the CPU set")
+        precondition(cpuTemperatureKeys(["Tf04", "Tf0A", "Tf16", "Tf65", "Ts0P", "Tg0X"]) == ["Tf04", "Tf0A", "Ts0P"],
+                     "Without Tp/Te, fall back to Tf/Ts minus the static Tf?5/Tf?6 limits")
+        precondition(cpuTemperatureKeys(["Tg0X", "TB0T"]).isEmpty, "No CPU sensors means an unavailable reading")
         let missing = BatteryReadings(properties: [:])
         precondition(!missing.onAC && !missing.charging)
         precondition(missing.percent == nil && missing.power == nil && missing.systemPower == nil)
@@ -86,6 +99,6 @@ struct MetricsTests {
             precondition(hostReferences(host) == ownedReferences - 1,
                          "Releasing a reader leaked its host port reference")
         }
-        print("PASS: battery decoding, charge-level symbols, unavailable/invalid values, registry object release, and stable Mach host ownership across sampling/reset.")
+        print("PASS: CPU temperature sensor selection, battery decoding, charge-level symbols, unavailable/invalid values, registry object release, and stable Mach host ownership across sampling/reset.")
     }
 }
