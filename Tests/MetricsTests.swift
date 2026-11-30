@@ -10,6 +10,12 @@ struct MetricsTests {
     }
 
     static func main() {
+        var power = Metrics()
+        precondition(power.chipPower == nil, "No counters means no chip total")
+        power.cpuPower = 4.5; power.gpuPower = 2; power.anePower = 0.5; power.dramPower = 9
+        precondition(power.chipPower == 7, "Chip total is CPU + GPU + Neural Engine, without DRAM")
+        power.anePower = nil
+        precondition(power.chipPower == nil, "A partial sum would understate the chip")
         let missing = BatteryReadings(properties: [:])
         precondition(!missing.onAC && !missing.charging)
         precondition(missing.percent == nil && missing.power == nil && missing.systemPower == nil)

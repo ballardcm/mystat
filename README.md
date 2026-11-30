@@ -30,7 +30,7 @@ Actual app captures on an M5 Pro running macOS 26. Readings vary with workload. 
 - **CPU:** total activity and a bar for every logical core.
 - **Memory:** pressure in the menu bar; used percentage, app/wired/compressed breakdown, and swap in the dropdown. Low pressure can coexist with lots of allocated RAM.
 - **GPU:** device activity, renderer/tiler activity, and unified-memory usage.
-- **Thermals and power:** CPU/GPU temperatures, component power estimates, whole-Mac power, and fan speeds where available.
+- **Thermals and power:** CPU/GPU temperatures, component power estimates, whole-Mac power (or, on a Mac that reports none, such as a Mac Studio, the CPU + GPU + Neural Engine total, labelled as the chip's), and fan speeds where available.
 - **Small by design:** two-second sampling by default, bounded in-memory history, no background subprocess polling, and sampling pauses during sleep. The dropdown view is released when closed.
 - **Your choice:** 1/2/5-second sampling, pause, optional launch at login, and opt-in daily update checks. The dropdown shows the running version.
 
