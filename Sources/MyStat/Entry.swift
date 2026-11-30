@@ -3,6 +3,9 @@ import AppKit
 @main
 struct MyStatApp {
 @MainActor static func main() {
+if CommandLine.arguments.contains("--tui") {
+    exit(TerminalUI.run(arguments: Array(CommandLine.arguments.dropFirst())))
+}
 if CommandLine.arguments.contains("--diagnose") {
     let reader = MetricsReader()
     _ = reader.sample()

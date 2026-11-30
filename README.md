@@ -36,6 +36,18 @@ Actual app captures on an M5 Pro running macOS 26. Readings vary with workload. 
 
 Click outside, press Escape, click the menu-bar item again, or use × to close. Right-click the menu-bar item for pause and quit.
 
+## Terminal view (optional)
+
+The same readings are available in a terminal. To get a `mystat` command, right-click the menu-bar item and choose **Install Terminal Command…**. It writes a two-line script to `~/.local/bin/mystat` that runs this copy of the app, needs no administrator password, and never replaces a `mystat` it did not write. The same menu removes it. If your shell cannot find `mystat`, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zprofile`. Without installing anything, run the app's executable directly:
+
+```sh
+/Applications/MyStat.app/Contents/MacOS/MyStat --tui
+```
+
+Press `q`, Escape, or Control-C to quit.
+
+While the menu-bar app is running, the terminal view shows the app's own samples and chart history, so the two agree and the Mac is not sampled twice. The app answers on a Unix-domain socket in your per-user temporary folder, readable only by you; it is not a network listener and does nothing until a terminal view connects. When the app is not running or is paused, the terminal view samples on its own at the app's interval setting. `--interval SECONDS` changes that, and `--local` always samples locally. The layout fits a standard 80×24 terminal and uses its palette.
+
 ## Install
 
 Download the `MyStat-<version>-macos-arm64.zip` asset from the [latest release](https://github.com/ballardcm/mystat/releases/latest), unzip it, move `MyStat.app` into an Applications folder you own, and open it. Look in the menu bar; there is no Dock icon.

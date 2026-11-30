@@ -2,10 +2,6 @@ import SwiftUI
 import AppKit
 import ServiceManagement
 
-func percent(_ value: Double?) -> String { value.map { String(format: "%.0f%%", $0) } ?? "—" }
-func watts(_ value: Double?) -> String { value.map { String(format: "%.1f", $0) } ?? "—" }
-func temperature(_ value: Double?) -> String { value.map { String(format: "%.0f°", $0) } ?? "—" }
-func gigabytes(_ value: Double) -> String { String(format: "%.1f GB", value / 1_073_741_824) }
 private let cpuColor = Color(red: 0.33, green: 0.72, blue: 1)
 private let memoryColor = Color(red: 0.69, green: 0.57, blue: 1)
 private let gpuColor = Color(red: 0.27, green: 0.85, blue: 0.69)

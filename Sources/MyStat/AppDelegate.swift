@@ -55,6 +55,11 @@ final class Monitor: ObservableObject {
         append(m.cpu, to: &cpuHistory); append(m.memory.pressurePercent, to: &memoryHistory); append(m.gpu, to: &gpuHistory)
         onUpdate?()
     }
+    func snapshot() -> Snapshot {
+        Snapshot(metrics: metrics, cpuHistory: cpuHistory, memoryHistory: memoryHistory, gpuHistory: gpuHistory,
+                 interval: interval, paused: paused, chip: hardware.chip,
+                 coreDescription: hardware.coreDescription, gpuCores: hardware.gpuCores)
+    }
 }
 
 @MainActor
@@ -79,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var localEvents: Any?
     private var globalEvents: Any?
     private var resumeAfterSleep = false
+    private var snapshotServer: SnapshotServer?
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Reopening a bundle should reveal the existing instance, not add another meter.
         let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "io.github.ballardcm.MyStat")
@@ -100,6 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.dismiss = { [weak self] in self?.closePanel() }
         monitor.onUpdate = { [weak self] in self?.updateMenuBar() }
         monitor.start(); updateMenuBar()
+        startSnapshotServer()
         updates.dismissDashboard = { [weak self] in self?.closePanel() }
         updates.start()
         observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: NSApp, queue: .main) { [weak self] _ in
@@ -129,6 +136,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let path = CommandLine.arguments[index + 1]
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self.saveSnapshot(path) }
         }
+    }
+    func applicationWillTerminate(_ notification: Notification) { snapshotServer?.stop() }
+    // Serves `MyStat --tui` in a terminal. It is started after the
+    // single-instance check above, so a duplicate launch cannot take over the
+    // socket of the copy that keeps running.
+    private func startSnapshotServer() {
+        guard let path = snapshotSocketPath() else { return }
+        let server = SnapshotServer(path: path) { [weak self] in
+            MainActor.assumeIsolated { self.flatMap { try? JSONEncoder().encode($0.monitor.snapshot()) } }
+        }
+        if server.start() { snapshotServer = server }
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { showPanel(); return true }
     @objc private func togglePanel() {
@@ -214,6 +232,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let check = menu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
         check.target = self
         check.isEnabled = updates.canCheck
+        let installed = TerminalCommand.state(at: TerminalCommand.defaultURL(), executable: terminalExecutable) == .current
+        menu.addItem(withTitle: installed ? "Remove Terminal Command" : "Install Terminal Command…",
+                     action: installed ? #selector(removeTerminalCommand) : #selector(installTerminalCommand),
+                     keyEquivalent: "").target = self
         menu.autoenablesItems = false
         menu.addItem(withTitle: "Quit MyStat", action: #selector(quit), keyEquivalent: "q").target = self
         item.menu = menu; item.button?.performClick(nil); item.menu = nil
@@ -222,6 +244,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func pause() { monitor.togglePause() }
     @objc private func checkForUpdates() { updates.checkForUpdates() }
     @objc private func quit() { NSApp.terminate(nil) }
+    private var terminalExecutable: String { Bundle.main.executablePath ?? CommandLine.arguments[0] }
+    @objc private func installTerminalCommand() {
+        let url = TerminalCommand.defaultURL()
+        let alert = NSAlert()
+        do {
+            try TerminalCommand.install(executable: terminalExecutable, at: url)
+            alert.messageText = "Terminal command installed"
+            var text = "Type mystat in a terminal to open the terminal view. It is a small script at \(url.path) that runs this copy of MyStat; install it again if you move the app."
+            if !TerminalCommand.profileMentionsDirectory() {
+                text += "\n\nIf your shell cannot find mystat, add this line to ~/.zprofile and open a new terminal:\n\nexport PATH=\"$HOME/.local/bin:$PATH\""
+            }
+            alert.informativeText = text
+        } catch {
+            alert.alertStyle = .warning
+            alert.messageText = "Terminal command not installed"
+            alert.informativeText = error.localizedDescription
+        }
+        NSApp.activate()
+        alert.runModal()
+    }
+    @objc private func removeTerminalCommand() {
+        do {
+            try TerminalCommand.remove(at: TerminalCommand.defaultURL(), executable: terminalExecutable)
+        } catch {
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = "Terminal command not removed"
+            alert.informativeText = error.localizedDescription
+            NSApp.activate()
+            alert.runModal()
+        }
+    }
     private func saveSnapshot(_ path: String) {
         let controller = NSHostingController(rootView: Dashboard(monitor: monitor, updates: updates))
         let view = controller.view
