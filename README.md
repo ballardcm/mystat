@@ -38,13 +38,29 @@ Click outside, press Escape, click the menu-bar item again, or use × to close. 
 
 ## Terminal view (optional)
 
-The same readings are available in a terminal. To get a `mystat` command, right-click the menu-bar item and choose **Install Terminal Command…**. It writes a two-line script to `~/.local/bin/mystat` that runs this copy of the app, needs no administrator password, and never replaces a `mystat` it did not write. The same menu removes it. If your shell cannot find `mystat`, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zprofile`. Without installing anything, run the app's executable directly:
+The same readings are available in a terminal, from the app's own executable:
 
 ```sh
 /Applications/MyStat.app/Contents/MacOS/MyStat --tui
 ```
 
-Press `q`, Escape, or Control-C to quit.
+Press `q`, Escape, or Control-C to quit. For a shorter command, add an alias to your shell profile (`~/.zshrc` for the default zsh), then open a new terminal:
+
+```sh
+alias mystat='/Applications/MyStat.app/Contents/MacOS/MyStat --tui'
+```
+
+Or, to have `mystat` work in every shell and in scripts, create a small script in `/usr/local/bin`, which is on the default macOS `PATH`. This asks for your administrator password:
+
+```sh
+sudo mkdir -p /usr/local/bin
+printf '#!/bin/sh\nexec /Applications/MyStat.app/Contents/MacOS/MyStat --tui "$@"\n' | sudo tee /usr/local/bin/mystat > /dev/null
+sudo chmod 755 /usr/local/bin/mystat
+```
+
+To remove it, run `sudo rm /usr/local/bin/mystat`.
+
+Adjust the path if MyStat is somewhere other than `/Applications`.
 
 While the menu-bar app is running, the terminal view shows the app's own samples and chart history, so the two agree and the Mac is not sampled twice. The app answers on a Unix-domain socket in your per-user temporary folder, readable only by you; it is not a network listener and does nothing until a terminal view connects. When the app is not running or is paused, the terminal view samples on its own at the app's interval setting. `--interval SECONDS` changes that, and `--local` always samples locally. The layout fits a standard 80×24 terminal and uses its palette.
 

@@ -97,50 +97,6 @@ struct TerminalTests {
         precondition(silent.start())
         precondition(fetchSnapshot(path: socket) == nil)
         silent.stop()
-        // The terminal command: install, recognise, update after a move, remove,
-        // and never touch a mystat that belongs to something else.
-        let home = directory.appendingPathComponent("home")
-        let command = TerminalCommand.defaultURL(home: home)
-        let app = "/Users/x/My Apps/It's MyStat.app/Contents/MacOS/MyStat"
-        precondition(TerminalCommand.state(at: command, executable: app) == .missing)
-        try! TerminalCommand.install(executable: app, at: command)
-        precondition(TerminalCommand.state(at: command, executable: app) == .current)
-        var mode = stat()
-        precondition(stat(command.path, &mode) == 0 && mode.st_mode & 0o777 == 0o755)
-        precondition(TerminalCommand.state(at: command, executable: "/Applications/MyStat.app/Contents/MacOS/MyStat") == .stale)
-        try! TerminalCommand.install(executable: "/Applications/MyStat.app/Contents/MacOS/MyStat", at: command)
-        precondition(TerminalCommand.state(at: command, executable: "/Applications/MyStat.app/Contents/MacOS/MyStat") == .current)
-        try! TerminalCommand.remove(at: command, executable: app)
-        precondition(TerminalCommand.state(at: command, executable: app) == .missing)
-        try! TerminalCommand.remove(at: command, executable: app)
-
-        // The script really runs the path it names, quotes and all, with the
-        // caller's arguments after --tui.
-        let fakeApp = directory.appendingPathComponent("It's a \"fake\" $app").path
-        try! "#!/bin/sh\nprintf '%s|' \"$@\"\n".write(toFile: fakeApp, atomically: true, encoding: .utf8)
-        chmod(fakeApp, 0o755)
-        try! TerminalCommand.install(executable: fakeApp, at: command)
-        let run = Process(); run.executableURL = command; run.arguments = ["--interval", "5 s"]
-        let pipe = Pipe(); run.standardOutput = pipe
-        try! run.run(); run.waitUntilExit()
-        let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)
-        precondition(output == "--tui|--interval|5 s|", "Script ran with \(output ?? "nothing")")
-        try! TerminalCommand.remove(at: command, executable: fakeApp)
-
-        try! "#!/bin/sh\necho someone else's\n".write(to: command, atomically: true, encoding: .utf8)
-        precondition(TerminalCommand.state(at: command, executable: app) == .foreign)
-        do { try TerminalCommand.install(executable: app, at: command); preconditionFailure("Overwrote a foreign mystat") } catch {}
-        do { try TerminalCommand.remove(at: command, executable: app); preconditionFailure("Removed a foreign mystat") } catch {}
-        precondition((try? String(contentsOf: command, encoding: .utf8))?.contains("someone else") == true)
-        try! FileManager.default.removeItem(at: command)
-        try! FileManager.default.createSymbolicLink(atPath: command.path, withDestinationPath: "/nonexistent/mystat")
-        precondition(TerminalCommand.state(at: command, executable: app) == .foreign, "A dangling link is not ours to replace")
-
-        let profileHome = directory.appendingPathComponent("profile-home")
-        try! FileManager.default.createDirectory(at: profileHome, withIntermediateDirectories: true)
-        precondition(!TerminalCommand.profileMentionsDirectory(home: profileHome))
-        try! "export PATH=\"$HOME/.local/bin:$PATH\"\n".write(to: profileHome.appendingPathComponent(".zprofile"), atomically: true, encoding: .utf8)
-        precondition(TerminalCommand.profileMentionsDirectory(home: profileHome))
         print("Terminal tests passed")
     }
 }

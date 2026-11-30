@@ -232,10 +232,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let check = menu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
         check.target = self
         check.isEnabled = updates.canCheck
-        let installed = TerminalCommand.state(at: TerminalCommand.defaultURL(), executable: terminalExecutable) == .current
-        menu.addItem(withTitle: installed ? "Remove Terminal Command" : "Install Terminal Command…",
-                     action: installed ? #selector(removeTerminalCommand) : #selector(installTerminalCommand),
-                     keyEquivalent: "").target = self
         menu.autoenablesItems = false
         menu.addItem(withTitle: "Quit MyStat", action: #selector(quit), keyEquivalent: "q").target = self
         item.menu = menu; item.button?.performClick(nil); item.menu = nil
@@ -244,38 +240,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func pause() { monitor.togglePause() }
     @objc private func checkForUpdates() { updates.checkForUpdates() }
     @objc private func quit() { NSApp.terminate(nil) }
-    private var terminalExecutable: String { Bundle.main.executablePath ?? CommandLine.arguments[0] }
-    @objc private func installTerminalCommand() {
-        let url = TerminalCommand.defaultURL()
-        let alert = NSAlert()
-        do {
-            try TerminalCommand.install(executable: terminalExecutable, at: url)
-            alert.messageText = "Terminal command installed"
-            var text = "Type mystat in a terminal to open the terminal view. It is a small script at \(url.path) that runs this copy of MyStat; install it again if you move the app."
-            if !TerminalCommand.profileMentionsDirectory() {
-                text += "\n\nIf your shell cannot find mystat, add this line to ~/.zprofile and open a new terminal:\n\nexport PATH=\"$HOME/.local/bin:$PATH\""
-            }
-            alert.informativeText = text
-        } catch {
-            alert.alertStyle = .warning
-            alert.messageText = "Terminal command not installed"
-            alert.informativeText = error.localizedDescription
-        }
-        NSApp.activate()
-        alert.runModal()
-    }
-    @objc private func removeTerminalCommand() {
-        do {
-            try TerminalCommand.remove(at: TerminalCommand.defaultURL(), executable: terminalExecutable)
-        } catch {
-            let alert = NSAlert()
-            alert.alertStyle = .warning
-            alert.messageText = "Terminal command not removed"
-            alert.informativeText = error.localizedDescription
-            NSApp.activate()
-            alert.runModal()
-        }
-    }
     private func saveSnapshot(_ path: String) {
         let controller = NSHostingController(rootView: Dashboard(monitor: monitor, updates: updates))
         let view = controller.view
