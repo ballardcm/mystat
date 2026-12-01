@@ -6,23 +6,21 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <link>https://github.com/ballardcm/mystat/releases</link>
     <description>Stable releases for Apple Silicon on macOS 26 and 27.</description>
     <item>
-      <title>MyStat 0.2.5</title>
-      <sparkle:version>10</sparkle:version>
-      <sparkle:shortVersionString>0.2.5</sparkle:shortVersionString>
+      <title>MyStat 0.2.6</title>
+      <sparkle:version>11</sparkle:version>
+      <sparkle:shortVersionString>0.2.6</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
       <sparkle:maximumSystemVersion>27.99</sparkle:maximumSystemVersion>
-      <description sparkle:format="plain-text">MyStat 0.2.5 adds an optional terminal view: run the app's executable with --tui (for example /Applications/MyStat.app/Contents/MacOS/MyStat --tui) to see the same readings in a terminal. While the menu-bar app is running, the terminal view shows the app's own samples and chart history, so the two match; otherwise it samples on its own. The app answers it over a local socket in your user's temporary folder that only you can reach; there are no network requests. The README shows how to add a short mystat command.
-
-On a Mac that reports no whole-Mac power reading, such as a Mac Studio, the Power card now shows the CPU, GPU and Neural Engine estimates added together, labelled Chip total.
+      <description sparkle:format="plain-text">MyStat 0.2.6 fixes the CPU temperature on Macs that expose fixed temperature limits alongside their live sensors. On a Mac Studio it showed about 86 °C at idle, because a sensor holding a constant limit was counted as a CPU reading. The CPU temperature now comes only from the CPU's own die sensors, and shows as unavailable rather than guessing when a Mac has none.
 
 macOS 27 is the primary target; macOS 26 remains supported until macOS 28 is released. macOS 27 power-sensor mappings remain experimental. Automatic update checks remain off by default; no telemetry or new runtime dependencies.
 
 Tested with the automated and Sparkle integration suites, actual-app checks of the candidate on macOS 26.6, and the owner's checks on an Apple Silicon MacBook running macOS 27.2.1. Prepared with substantial AI assistance (Claude Code).
 </description>
-      <enclosure url="https://github.com/ballardcm/mystat/releases/download/v0.2.5/MyStat-0.2.5-macos-arm64.zip" length="1676446" type="application/octet-stream" sparkle:edSignature="ejeWyqgfn2kD2BDCzG1ZaJyGppivvI1DZnlFAH0GjDU3eG6+YANLuEXoyp4enyU/meELZ4yurdQiO3NqSILFCg==" sparkle:installationType="application" sparkle:os="macos"></enclosure>
+      <enclosure url="https://github.com/ballardcm/mystat/releases/download/v0.2.6/MyStat-0.2.6-macos-arm64.zip" length="1676686" type="application/octet-stream" sparkle:edSignature="cq1oZ30vXBYjy+5Jk/zeDx1x0xVZ8BXpNkIekYPyUc3kDpkHoGoVDj5LWKoxedwQYcXkbPNi7vpRyBjpRArOBw==" sparkle:installationType="application" sparkle:os="macos"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: uQqqXViLo02OP0DnOGFTddK1A/Eo8PrkgUp2zbUAVq3tKPtOnf8XK8Q2GpARl5H0UWKfEdetOPnsucg3z9IYAQ==
-length: 2479
+edSignature: +QOrFrPKocvJu2GKNBtQfPqO4dEs99PF0uphsb/syyG+hsQdKIsEvYY3WegdUIC8DlPGXXa+iKr8WhzLIyM5Ag==
+length: 2153
 -->
